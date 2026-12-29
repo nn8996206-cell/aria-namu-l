@@ -217,6 +217,23 @@ body.dream::after{content:"";position:fixed;inset:0;z-index:45;pointer-events:no
 .cookie-photo{flex:1 1 280px;max-width:400px;transform:rotate(1.8deg);box-shadow:8px 8px 0 var(--butter)}
 @media(max-width:760px){.doll-photo,.book-photo,.cookie-photo{max-width:100%}.dream-toggle{bottom:12px;left:12px}}
 
+
+/* loading transition after wardrobe */
+.loader{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+background:radial-gradient(circle at 50% 38%,#FFF9F0,#FDE3EC 55%,#F8C9DA);opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s;color:#7a3b5c;text-align:center;padding:24px}
+.loader.show{opacity:1;visibility:visible}
+.loader.gone{opacity:0;visibility:hidden}
+.loader .bow{font-size:44px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+.loader .lt{font-size:clamp(26px,6vw,40px);font-weight:900;letter-spacing:.02em}
+.loader .ls{font-size:12px;letter-spacing:.35em;text-transform:uppercase;opacity:.65}
+.loader .bar{width:min(72vw,340px);height:14px;border:2px solid #D98AA8;border-radius:99px;background:#FFF6F9;overflow:hidden}
+.loader .fill{height:100%;width:0;border-radius:99px;background:repeating-linear-gradient(45deg,#F6A8C4 0 12px,#FBD3DF 12px 24px);transition:width .25s ease}
+.loader .pct{font-size:13px;letter-spacing:.2em;opacity:.75}
+.loader .stars{font-size:18px;letter-spacing:.6em;animation:tw 1.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.loader .bow,.loader .stars{animation:none}}
+
 /* music entry gate: hand-drawn wardrobe room (original SVG/CSS redraw) */
 .gate{position:fixed;inset:0;z-index:100;overflow:hidden;cursor:pointer;color:#5b3a4a;
   background:linear-gradient(180deg,#FFF6D8 0 74%,#F7B8CC 74% 100%);
@@ -442,6 +459,15 @@ footer{border-top:3px double #C99AA8}
 <div class="sticker" style="right:14vw;top:12vh" aria-label="可拖拽贴纸">🫧</div>
 <button class="dream-toggle" id="dreamToggle" aria-pressed="false">🫧 dreamcore</button>
 <button class="sound-toggle" id="soundToggle" aria-pressed="true" aria-label="音效开关">🔊 音效</button>
+<div class="loader" id="roomLoader" aria-hidden="true">
+  <div class="stars">✦ ✧ ✦</div>
+  <div class="bow">🎀</div>
+  <div class="lt">aria.namu.l</div>
+  <div class="ls">loading her room</div>
+  <div class="bar"><div class="fill" id="loaderFill"></div></div>
+  <div class="pct" id="loaderPct">0%</div>
+  <div class="ls">少女有自己的宇宙…</div>
+</div>
 <div class="gate" id="musicGate" role="dialog" aria-label="打开衣柜，进入 aria.namu.l 的房间并播放 NJZ">
   <div class="gate-scene">
     <svg class="draw-svg" viewBox="0 0 420 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -1019,7 +1045,16 @@ document.addEventListener('pointerdown',e=>{
     // reload embed inside the user gesture so Spotify can start with sound
     frame.src=base+'&_='+Date.now();
     gate.classList.add('entering'); // doors swing fully open, camera pushes in
-    setTimeout(()=>{gate.classList.add('gone');document.body.classList.remove('gated');},750);
+    const loader=document.getElementById('roomLoader');
+    const fill=document.getElementById('loaderFill');
+    const pct=document.getElementById('loaderPct');
+    setTimeout(()=>{gate.classList.add('gone');loader.classList.add('show');},700);
+    let prog=0;
+    const tick=setInterval(()=>{prog=Math.min(100,prog+Math.random()*16+6);
+      fill.style.width=prog+'%';pct.textContent=Math.floor(prog)+'%';
+      if(prog>=100){clearInterval(tick);
+        setTimeout(()=>{loader.classList.add('gone');document.body.classList.remove('gated');
+          setTimeout(()=>loader.remove(),600);},350);}},260);
     setTimeout(()=>gate.remove(),1700);
     removeEventListener('pointerdown',enterRoom,true);
     removeEventListener('touchstart',enterRoom,true);
